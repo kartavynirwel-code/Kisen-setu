@@ -13,6 +13,7 @@ service, point `DB_HOST` at it, and enable its automatic backups.
     git clone <your repo> && cd kisansetu
     cp .env.example .env
     ./scripts/generate-secrets.sh        # paste the generated values into .env
+    # (it also creates INSIGHTS_TOKEN, shared by the API and the Python service)
     # also set in .env: DOMAIN, ADMIN_USERNAME, and (for the tracker) TWILIO_AUTH_TOKEN and
     # TWILIO_WEBHOOK_URL=https://<DOMAIN>/api/webhooks/twilio
 

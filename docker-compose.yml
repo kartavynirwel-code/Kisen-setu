@@ -42,8 +42,24 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
       TWILIO_WEBHOOK_URL: ${TWILIO_WEBHOOK_URL:-}
+      INSIGHTS_URL: http://insights:8000
+      INSIGHTS_TOKEN: ${INSIGHTS_TOKEN:?set INSIGHTS_TOKEN in .env}
     ports:
       - "127.0.0.1:8080:8080"
+
+  # Python service for pattern screening and analytics. No ports are published: only the app, on the compose network,
+  # can reach it, and every data call needs the shared token. It stores nothing.
+  insights:
+    build: ./insights
+    environment:
+      INSIGHTS_TOKEN: ${INSIGHTS_TOKEN:?set INSIGHTS_TOKEN in .env}
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
 
 volumes:
   db_data:

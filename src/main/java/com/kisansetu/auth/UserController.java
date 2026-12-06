@@ -5,14 +5,17 @@ import com.kisansetu.domain.AppUser;
 import com.kisansetu.repository.AppUserRepository;
 import com.kisansetu.security.PasswordPolicy;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -27,6 +30,13 @@ public class UserController {
     private final AppUserRepository users;
     private final PasswordEncoder passwordEncoder;
     private final AuditService audit;
+
+    @GetMapping
+    @Transactional(readOnly = true)
+    public List<UserView> list() {
+        return users.findAll(Sort.by("id")).stream()
+                .map(u -> new UserView(u.getId(), u.getUsername(), u.getRole().name())).toList();
+    }
 
     @PostMapping
     @Transactional

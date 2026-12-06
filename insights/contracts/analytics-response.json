@@ -1,0 +1,82 @@
+{
+  "analyzedClaims": 5,
+  "totals": {
+    "claims": 5,
+    "loanAmount": 450000.0,
+    "claimAmount": 14500.0,
+    "pending": 2,
+    "approved": 2,
+    "rejected": 1,
+    "approvalRate": 0.6667,
+    "avgDaysToDecision": 3.7
+  },
+  "amountByStatus": {
+    "pending": 5400.0,
+    "approved": 6700.0,
+    "rejected": 2400.0
+  },
+  "byFinancialYear": [
+    {
+      "financialYear": "2025-2026",
+      "claims": 3,
+      "pending": 1,
+      "approved": 1,
+      "rejected": 1,
+      "claimAmount": 10000.0
+    },
+    {
+      "financialYear": "2024-2025",
+      "claims": 2,
+      "pending": 1,
+      "approved": 1,
+      "rejected": 0,
+      "claimAmount": 4500.0
+    }
+  ],
+  "byClaimType": [
+    {
+      "claimType": "IS",
+      "claims": 3,
+      "pending": 1,
+      "approved": 1,
+      "rejected": 1,
+      "claimAmount": 8200.0
+    },
+    {
+      "claimType": "PRI",
+      "claims": 2,
+      "pending": 1,
+      "approved": 1,
+      "rejected": 0,
+      "claimAmount": 6300.0
+    }
+  ],
+  "pendingAgeing": [
+    {
+      "bucket": "0-7 days",
+      "count": 1
+    },
+    {
+      "bucket": "8-30 days",
+      "count": 0
+    },
+    {
+      "bucket": "31-90 days",
+      "count": 1
+    },
+    {
+      "bucket": "Over 90 days",
+      "count": 0
+    }
+  ],
+  "topErrors": [
+    {
+      "code": "AADHAAR_CHECKSUM",
+      "count": 9
+    },
+    {
+      "code": "MOBILE_FORMAT",
+      "count": 4
+    }
+  ]
+}

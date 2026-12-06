@@ -16,8 +16,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class ErrorReportWriter {
 
-    private static final String[] HEADERS = {"Row", "Field", "Error code", "Problem", "Suggested fix"};
-    private static final int[] WIDTHS = {8, 20, 30, 70, 55};
+    private static final String[] HEADERS = {"Row", "Severity", "Field", "Code", "Problem", "Suggested fix"};
+    private static final int[] WIDTHS = {8, 11, 20, 30, 70, 55};
 
     public byte[] write(List<ValidationError> errors) throws IOException {
         try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
@@ -39,10 +39,11 @@ public class ErrorReportWriter {
             for (ValidationError error : errors) {
                 Row row = sheet.createRow(rowIndex++);
                 row.createCell(0).setCellValue(error.getRowNo());
-                row.createCell(1).setCellValue(error.getFieldName());
-                row.createCell(2).setCellValue(error.getErrorCode());
-                row.createCell(3).setCellValue(error.getMessage());
-                row.createCell(4).setCellValue(error.getSuggestion() == null ? "" : error.getSuggestion());
+                row.createCell(1).setCellValue(error.getSeverity().name());
+                row.createCell(2).setCellValue(error.getFieldName());
+                row.createCell(3).setCellValue(error.getErrorCode());
+                row.createCell(4).setCellValue(error.getMessage());
+                row.createCell(5).setCellValue(error.getSuggestion() == null ? "" : error.getSuggestion());
             }
 
             for (int i = 0; i < WIDTHS.length; i++) {

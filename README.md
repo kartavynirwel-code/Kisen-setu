@@ -14,7 +14,29 @@ WhatsApp, with the reason if it was rejected.
 - Phase 4: JWT login + roles, Aadhaar and bank account encryption, saving valid rows, audit log - done
 - Phase 5: claim status updates, claims list, SMS/WhatsApp status tracker (Twilio) - done
 - Phase 6: CI security pipeline, hardened containers, HTTPS overlay, deploy guide - done
-- Phase 7: three-page web UI (login, upload + errors, claims) - done
+- Phase 7: React (Vite) web UI: login, upload + error report, claims, Insights, and a Users page for admins - done
+- Phase 8: Python microservice (FastAPI + pandas) for pattern screening and analytics, called by the Spring API - done
+
+## Architecture
+Two backend services, written in Java and Python only, plus the React UI that Spring serves:
+
+    Browser (React) --HTTPS--> Caddy --> Spring Boot API :8080 --JDBC--> MySQL
+                                              |
+                                              +--HTTP + shared token--> Python insights service :8000 (internal only)
+
+- **Spring Boot** owns the data and every rule that decides what is saved: login and roles, validation, encryption,
+  claims, audit log, the WhatsApp/SMS tracker. If the Python service is down, uploads and claims keep working.
+- **Python insights service** (`insights/`, FastAPI + pandas) is stateless and has no database. It does the work that suits
+  a data library: *pattern screening* of an uploaded file (one phone or bank account on several farmers, one land record
+  claimed twice, unusual claim-to-loan ratios or loan per hectare) and *portfolio analytics* (approval rate, time to
+  decision, pending ageing, common mistakes). Screening results are **warnings** only: they never block a row.
+- **What crosses the boundary:** amounts, dates, statuses and keyed digests (HMAC-SHA256) of the KCC account, mobile,
+  bank account and land record. Never an Aadhaar number, name or readable identifier. The Python models refuse unknown
+  fields and require 64-character digests, so personal data cannot be sent even by mistake.
+- **How the two trust each other:** the service publishes no port (only the Spring container can reach it) and every data
+  call needs `X-Service-Token`, compared in constant time. It will not start with a token shorter than 32 characters.
+- **One contract, two test suites:** the JSON in `insights/contracts/` is checked by the Python tests and by the Java tests,
+  so renaming a field on one side only breaks a test on the other.
 
 ## Quick start
     cp .env.example .env
@@ -22,8 +44,14 @@ WhatsApp, with the reason if it was rejected.
     docker compose up --build
     open http://localhost:8080/       # log in with ADMIN_USERNAME / ADMIN_PASSWORD
 
+`docker compose up --build` builds the React UI itself (Node stage in the Dockerfile); nothing to install besides Docker.
+
 The app starts only if APP_ENCRYPTION_KEY, APP_HMAC_KEY and APP_JWT_SECRET are set (base64, 32+ bytes).
 It listens on 127.0.0.1 only; use `docker-compose.prod.yml` (see docs/DEPLOY.md) for HTTPS on a server.
+
+The `insights` container is built and started by the same command; `INSIGHTS_TOKEN` in `.env` is shared by both services
+(`./scripts/generate-secrets.sh` creates it). Leave `INSIGHTS_URL`/`INSIGHTS_TOKEN` empty when running the API alone and
+screening is simply off.
 
 Try it with the sample file: log in, upload `samples/sample_claims.xlsx` (tick "Check only" first to see the
 result without saving). Expected: 100 rows, 85 valid, 15 with errors, exactly the rows in `samples/EXPECTED_ERRORS.md`.
@@ -31,10 +59,14 @@ Ten more rows in the sample are messy but valid (spaces in Aadhaar, +91 in mobil
 dates, "Rs. 1,50,000", "2025-26") and are fixed silently. Upload the same file again and every saved row is
 reported as an already-saved claim.
 
+The sample also has rows for the Python screening: sheet rows 11-13 share a phone, 18-19 a bank account, 23-24 a land record
+(see `samples/EXPECTED_ERRORS.md`). They are valid and are saved, and show up under "Worth a second look". The Insights
+page fills in once claims exist.
+
 ## Roles
 | Role | Can do |
 |---|---|
-| BANK_ADMIN | everything: upload, view, change claim status, create users |
+| BANK_ADMIN | everything: upload, view, change claim status, create and list users (Users page) |
 | CSC_OPERATOR | upload files, view batches and claims |
 
 ## API
@@ -43,11 +75,13 @@ All `/api/**` calls need `Authorization: Bearer <token>` except login and the Tw
 | Method | Path | Who | Purpose |
 |---|---|---|---|
 | POST | /api/auth/login | anyone | `{"username","password"}` -> token (60 min). 5 failures per username+address in 15 min -> 429 |
+| GET | /api/users | admin | list users (id, username, role) |
 | POST | /api/users | admin | create a user `{"username","password"(12+ chars),"role"}` |
 | POST | /api/batches?dryRun=false | staff | multipart `file` (.xlsx first sheet / .csv, 5 MB, 5000 rows). Valid rows are saved; `dryRun=true` only checks |
 | GET | /api/batches/{id} | staff | counts and status (VALIDATED = checked only, COMMITTED = saved) |
 | GET | /api/batches/{id}/errors | staff | JSON list: row, field, code, message, suggestion |
 | GET | /api/batches/{id}/error-report | staff | the same list as an .xlsx download |
+| GET | /api/analytics | staff | portfolio figures computed by the Python service (503 if it is down) |
 | GET | /api/claims?status=&page=&size= | staff | claims, newest first (no Aadhaar, mobile or bank data) |
 | PATCH | /api/claims/{id}/status | admin | `{"status":"APPROVED\|PENDING\|REJECTED","rejectionReason"}`; a reason is required for REJECTED |
 | POST | /api/webhooks/twilio | Twilio | incoming SMS/WhatsApp message; must carry a valid X-Twilio-Signature |
@@ -85,7 +119,11 @@ Try the webhook by hand (parameters sorted by name, each name directly followed 
 - **Secrets:** environment only; the app refuses to start without them. Webhook requests are rejected without a valid Twilio signature.
 - **Containers:** non-root user, read-only root filesystem, all capabilities dropped, ports bound to localhost.
 - **Pipeline:** tests, gitleaks, Semgrep, Trivy (dependencies, config, image), Dependabot. The image is pushed only after all pass.
-- **Web UI:** server text is inserted as text, never HTML; a Content-Security-Policy blocks inline scripts.
+- **Web UI:** React escapes everything it renders; a Content-Security-Policy (`default-src 'self'`) blocks inline scripts, so the
+  build has no inline script or style, no `data:` URLs and no external fonts (fonts are bundled). The token is kept in
+  sessionStorage, never localStorage.
+- **No public sign-up, on purpose:** anyone who could register themselves could upload to a bank's claim data. Accounts are
+  created by a bank admin on the Users page.
 
 ## Upload file format
 Header row required; names match ignoring case, spaces and hyphens. One row = one claim.
@@ -100,11 +138,37 @@ claim type; financial year; area and amounts (claim <= loan); KYC name vs claim 
 father (fuzzy); KYC date of birth vs date of birth; duplicate claim, Aadhaar under two KCC accounts, KCC account under
 two Aadhaar numbers - inside the file and against already-saved data.
 
+## Python service (`insights/`)
+    cd insights
+    python -m venv .venv && . .venv/bin/activate
+    pip install -r requirements-dev.txt
+    pytest                       # 37 tests: rules, analytics, auth, PII refusal, golden contract files
+    ruff check . && pip-audit -r requirements.txt
+    INSIGHTS_TOKEN=$(openssl rand -hex 32) uvicorn app.main:create_app --factory --port 8000
+
+`requirements.txt` is fully pinned. Screening rules (all warnings): same mobile on 3+ farmers, same bank account or land
+record on 2+ farmers, claim-to-loan ratio far from the group's (median/MAD, groups of 10+ per claim type and year), loan per
+hectare far from the file's typical value (on a log scale). They are statistical hints, not accusations.
+
+## Frontend (`frontend/`)
+React 19 + Vite, plain JavaScript, hash routing (`#/upload`, `#/claims`, `#/users`). Fonts (Inter, Fraunces) are bundled.
+
+    cd frontend && npm ci
+    npm run dev          # http://localhost:5173, proxies /api to the backend on :8080 (start the backend first)
+    npm test             # 32 UI tests (Vitest + Testing Library, API mocked)
+    npm run build        # writes into src/main/resources/static so `mvn spring-boot:run` serves it
+
+The Docker image and CI build the UI themselves, so `src/main/resources/static/` is not committed (it is in .gitignore).
+The zip you were given includes a pre-built copy so the backend serves the UI without Node.
+
 ## Tests
     mvn test        # needs Docker running (Testcontainers MySQL)
 - Plain unit tests: Verhoeff, name matching, normalizer, every rule, conflict checks, encryption, HMAC, rate limiter,
   Twilio signature, status messages, header mapping.
-- Integration tests (MySQL in Docker): schema migration, upload and error report, login and roles, encrypted storage,
+- Python tests (`insights/`): see above.
+- UI tests: login, role-based pages, upload and error table, warnings, Insights dashboard, XSS safety, claim status dialog, user creation, session expiry.
+- Integration tests (MySQL in Docker; the Python service is replaced by a small stub server that checks the token and
+  records what it receives): schema migration, screening warnings and what is (not) sent, analytics, upload and error report, login and roles, encrypted storage,
   duplicate handling, status updates, the WhatsApp tracker (signature, number matching, rate limit).
 
 ## Assumptions and limits
@@ -117,3 +181,7 @@ two Aadhaar numbers - inside the file and against already-saved data.
 - KCC account and land record ID formats are generic (they differ by bank and state); name-match thresholds are 0.88 (KYC)
   and 0.85 (land owner); scheme-specific loan caps are not hard-coded. Change them in the `validation` package.
 - Rate limits are in memory (single instance). JWTs cannot be revoked before they expire.
+- Analytics uses the newest 20,000 claims (the page says so when there are more). The service is stateless, so every dashboard
+  load recomputes; add caching if that ever matters.
+- A screening call happens inside the upload transaction, so a slow Python service holds a database connection for up to its
+  10-second timeout. Fine at this scale; move screening after the commit if uploads become frequent.

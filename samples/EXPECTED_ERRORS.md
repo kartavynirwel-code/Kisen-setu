@@ -22,3 +22,14 @@ Row numbers are sheet row numbers (row 1 is the header).
 | 84 | FINANCIAL_YEAR_INVALID |
 | 91 | CLAIM_AMOUNT_EXCEEDS_LOAN |
 | 97 | AADHAAR_CONFLICT |
+
+## Pattern warnings from the Python insights service
+These rows are valid, so they are saved. The service only asks a person to take a second look
+(row numbers are sheet rows):
+
+| Rows | Warning | Why |
+|---|---|---|
+| 11, 12, 13 | SHARED_MOBILE | one phone number on three different farmers |
+| 18, 19 | SHARED_BANK_ACCOUNT | one bank account on two different farmers |
+| 23, 24 | SHARED_LAND_RECORD | one land record claimed by two different farmers |
+| 91 | CLAIM_RATIO_OUTLIER | claim is 120% of the loan (this row is already an error above) |

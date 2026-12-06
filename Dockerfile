@@ -1,9 +1,18 @@
-# ---- build stage ----
+# ---- UI build stage ----
+FROM node:22-alpine AS ui
+WORKDIR /frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN BUILD_OUT=/ui-dist npm run build
+
+# ---- backend build stage ----
 FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /workspace
 COPY pom.xml .
 RUN mvn -B -q dependency:go-offline
 COPY src ./src
+COPY --from=ui /ui-dist ./src/main/resources/static
 RUN mvn -B -q package -DskipTests
 
 # ---- runtime stage ----

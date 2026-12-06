@@ -2,6 +2,7 @@ package com.kisansetu.upload;
 
 import com.kisansetu.claim.ClaimNotFoundException;
 import com.kisansetu.claim.InvalidRequestException;
+import com.kisansetu.insights.InsightsUnavailableException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -42,5 +43,11 @@ public class ApiExceptionHandler {
     public ProblemDetail conflict(DataIntegrityViolationException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
                 "The data conflicts with records saved a moment ago. Upload the file again");
+    }
+
+    @ExceptionHandler(InsightsUnavailableException.class)
+    public ProblemDetail insightsUnavailable(InsightsUnavailableException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
+                "The analytics service is not available right now. Try again in a moment.");
     }
 }

@@ -20,6 +20,8 @@ services:
     restart: unless-stopped
   db:
     restart: unless-stopped
+  insights:
+    restart: unless-stopped
 
 volumes:
   caddy_data:

@@ -100,6 +100,18 @@ class SecurityAndStatusIntegrationTest extends AbstractApiTest {
     }
 
     @Test
+    void adminCanListUsersButOperatorCannot() throws Exception {
+        String operator = createOperator();
+
+        mockMvc.perform(get("/api/users").header("Authorization", bearer(adminToken())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.username == 'admin')].role").value("BANK_ADMIN"))
+                .andExpect(jsonPath("$[?(@.username == 'operator1')].role").value("CSC_OPERATOR"))
+                .andExpect(jsonPath("$[0].passwordHash").doesNotExist());
+        mockMvc.perform(get("/api/users").header("Authorization", bearer(operator))).andExpect(status().isForbidden());
+    }
+
+    @Test
     void weakPasswordAndDuplicateUsernameAreRejected() throws Exception {
         String admin = bearer(adminToken());
         mockMvc.perform(post("/api/users").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)

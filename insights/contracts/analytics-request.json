@@ -1,0 +1,64 @@
+{
+  "asOf": "2026-11-30T00:00:00",
+  "errorCounts": [
+    {
+      "code": "MOBILE_FORMAT",
+      "count": 4
+    },
+    {
+      "code": "AADHAAR_CHECKSUM",
+      "count": 9
+    },
+    {
+      "code": "IFSC_FORMAT",
+      "count": 0
+    }
+  ],
+  "claims": [
+    {
+      "claimType": "IS",
+      "financialYear": "2025-2026",
+      "status": "APPROVED",
+      "loanAmount": 100000.0,
+      "claimAmount": 4000.0,
+      "createdAt": "2026-11-01T10:00:00.123456",
+      "updatedAt": "2026-11-05T10:00:00.123456"
+    },
+    {
+      "claimType": "IS",
+      "financialYear": "2025-2026",
+      "status": "REJECTED",
+      "loanAmount": 80000.0,
+      "claimAmount": 2400.0,
+      "createdAt": "2026-11-02T09:30:00",
+      "updatedAt": "2026-11-03T09:30:00"
+    },
+    {
+      "claimType": "PRI",
+      "financialYear": "2025-2026",
+      "status": "PENDING",
+      "loanAmount": 120000.0,
+      "claimAmount": 3600.0,
+      "createdAt": "2026-11-27T08:00:00",
+      "updatedAt": "2026-11-27T08:00:00"
+    },
+    {
+      "claimType": "IS",
+      "financialYear": "2024-2025",
+      "status": "PENDING",
+      "loanAmount": 60000.0,
+      "claimAmount": 1800.0,
+      "createdAt": "2026-09-01T08:00:00",
+      "updatedAt": "2026-09-01T08:00:00"
+    },
+    {
+      "claimType": "PRI",
+      "financialYear": "2024-2025",
+      "status": "APPROVED",
+      "loanAmount": 90000.0,
+      "claimAmount": 2700.0,
+      "createdAt": "2026-10-01T08:00:00",
+      "updatedAt": "2026-10-07T08:00:00"
+    }
+  ]
+}

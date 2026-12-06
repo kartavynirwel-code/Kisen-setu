@@ -47,6 +47,8 @@ class BatchApiIntegrationTest extends AbstractApiTest {
                 .andExpect(jsonPath("$.validRows").value(85))
                 .andExpect(jsonPath("$.errorRows").value(15))
                 .andExpect(jsonPath("$.status").value("VALIDATED"))
+                .andExpect(jsonPath("$.warnings").value(0))
+                .andExpect(jsonPath("$.screening").value("DISABLED")) // no Python service configured in this test
                 .andReturn();
         long id = ((Number) JsonPath.read(created.getResponse().getContentAsString(), "$.id")).longValue();
 
@@ -58,6 +60,7 @@ class BatchApiIntegrationTest extends AbstractApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(15))
                 .andExpect(jsonPath("$[0].row").value(8))
+                .andExpect(jsonPath("$[0].severity").value("ERROR"))
                 .andExpect(jsonPath("$[0].code").value("AADHAAR_CHECKSUM"));
 
         MvcResult report = mockMvc.perform(get("/api/batches/" + id + "/error-report").header("Authorization", auth))

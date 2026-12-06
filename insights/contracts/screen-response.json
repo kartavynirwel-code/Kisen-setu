@@ -1,0 +1,62 @@
+{
+  "warnings": [
+    {
+      "rowNo": 2,
+      "field": "mobile",
+      "code": "SHARED_MOBILE",
+      "message": "This mobile number appears for 3 different farmers in this file",
+      "suggestion": "One phone number should not belong to many farmers; check for typing errors"
+    },
+    {
+      "rowNo": 3,
+      "field": "mobile",
+      "code": "SHARED_MOBILE",
+      "message": "This mobile number appears for 3 different farmers in this file",
+      "suggestion": "One phone number should not belong to many farmers; check for typing errors"
+    },
+    {
+      "rowNo": 4,
+      "field": "mobile",
+      "code": "SHARED_MOBILE",
+      "message": "This mobile number appears for 3 different farmers in this file",
+      "suggestion": "One phone number should not belong to many farmers; check for typing errors"
+    },
+    {
+      "rowNo": 6,
+      "field": "bank_account_no",
+      "code": "SHARED_BANK_ACCOUNT",
+      "message": "This bank account appears for 2 different farmers in this file",
+      "suggestion": "Subsidy would be paid into one account for different farmers; verify each account"
+    },
+    {
+      "rowNo": 7,
+      "field": "bank_account_no",
+      "code": "SHARED_BANK_ACCOUNT",
+      "message": "This bank account appears for 2 different farmers in this file",
+      "suggestion": "Subsidy would be paid into one account for different farmers; verify each account"
+    },
+    {
+      "rowNo": 9,
+      "field": "land_record_id",
+      "code": "SHARED_LAND_RECORD",
+      "message": "This land record appears for 2 different farmers in this file",
+      "suggestion": "Fine for co-owners; otherwise check which farmer the land really belongs to"
+    },
+    {
+      "rowNo": 10,
+      "field": "land_record_id",
+      "code": "SHARED_LAND_RECORD",
+      "message": "This land record appears for 2 different farmers in this file",
+      "suggestion": "Fine for co-owners; otherwise check which farmer the land really belongs to"
+    },
+    {
+      "rowNo": 14,
+      "field": "claim_amount",
+      "code": "CLAIM_RATIO_OUTLIER",
+      "message": "Claim is 52.6% of the loan; most IS claims for 2025-2026 in this file are about 3.3%",
+      "suggestion": "Check the claim and loan amounts against the loan account"
+    }
+  ],
+  "rowsScreened": 14,
+  "truncated": false
+}

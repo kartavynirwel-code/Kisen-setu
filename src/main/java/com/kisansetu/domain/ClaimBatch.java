@@ -38,4 +38,12 @@ public class ClaimBatch extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private BatchStatus status = BatchStatus.UPLOADED;
+
+    /** Number of warnings from the insights service (stored as WARNING rows in validation_error). */
+    @Column(nullable = false)
+    private int warningCount;
+
+    /** OK, UNAVAILABLE (the service failed) or DISABLED (not configured). */
+    @Column(nullable = false, length = 12)
+    private String screeningStatus = "DISABLED";
 }

@@ -1,7 +1,10 @@
 package com.kisansetu.domain;
 
+import com.kisansetu.domain.enums.Severity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
@@ -22,6 +25,10 @@ public class ValidationError extends BaseEntity {
     /** Row number in the uploaded file. */
     @Column(nullable = false)
     private int rowNo;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private Severity severity = Severity.ERROR;
 
     @Column(nullable = false, length = 50)
     private String fieldName;
