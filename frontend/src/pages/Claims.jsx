@@ -97,7 +97,7 @@ export function Claims() {
     <>
       <div className="page-head">
         <h2>Claims</h2>
-        <p>Every claim saved from an uploaded file, newest first.{isAdmin ? ' Update a claim when the portal decides it, and farmers can see the result by WhatsApp.' : ''}</p>
+        <p>Review sample claims and change their status to see the effect on Insights.</p>
       </div>
 
       <section className="card">
