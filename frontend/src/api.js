@@ -1,4 +1,4 @@
-// All calls to the KisanSetu backend. The token lives in sessionStorage (cleared when the tab closes).
+// Offline demonstration. The token lives in sessionStorage (cleared when the tab closes).
 
 const KEYS = { token: 'kisansetu.token', user: 'kisansetu.user', role: 'kisansetu.role' };
 
@@ -25,53 +25,40 @@ export class ApiError extends Error {
 let unauthorizedHandler = null;
 export function onUnauthorized(handler) { unauthorizedHandler = handler; }
 
-async function send(path, { method = 'GET', json, body, headers = {} } = {}) {
-  const requestHeaders = { ...headers };
-  if (session.token) requestHeaders.Authorization = `Bearer ${session.token}`;
-  let payload = body;
-  if (json !== undefined) {
-    requestHeaders['Content-Type'] = 'application/json';
-    payload = JSON.stringify(json);
-  }
 
-  let response;
-  try {
-    response = await fetch(path, { method, headers: requestHeaders, body: payload });
-  } catch {
-    throw new ApiError(0, 'Cannot reach the server. Check your connection and try again.');
-  }
-
-  if (response.status === 401 && !path.startsWith('/api/auth/login')) {
-    if (unauthorizedHandler) unauthorizedHandler();
-    throw new ApiError(401, 'Your session has ended. Please log in again.');
-  }
-  if (!response.ok) {
-    let message = response.status === 403 ? 'You do not have permission to do that.' : `Request failed (${response.status})`;
-    try {
-      const problem = await response.json();
-      if (problem && problem.detail) message = problem.detail;
-    } catch { /* the error body was not JSON */ }
-    throw new ApiError(response.status, message);
-  }
-  return response;
+const rows = Array.from({length: 36}, (_, i) => ({
+  id: i+1, farmerName: ['Meera','Arun','Kavita','Ravi','Nisha','Dev'][i%6]+' '+['Patel','Rao','Verma','Singh','Joshi','Shah'][Math.floor(i/6)],
+  kccAccountNo: 'DEMO-'+(1001+i), claimType: i%2 ? 'PRI':'IS',
+  financialYear: i<24?'2025-26':'2024-25', loanAmount: 50000+i*2500,
+  claimAmount: (50000+i*2500)*(i%2?0.03:0.02),
+  status: ['PENDING','APPROVED','APPROVED','REJECTED','PENDING'][i%5],
+  rejectionReason: i%5===3?'Land record mismatch':null
+}));
+function summary(group) {
+  const count = status => group.filter(c => c.status===status).length;
+  return {claims:group.length, approved:count('APPROVED'), rejected:count('REJECTED'),
+    pending:count('PENDING'), claimAmount:group.reduce((sum,c)=>sum+c.claimAmount,0)};
 }
-
-const json = (response) => response.json();
-
 export const api = {
-  login: (username, password) => send('/api/auth/login', { method: 'POST', json: { username, password } }).then(json),
-  uploadBatch: (file, dryRun) => {
-    const form = new FormData();
-    form.append('file', file);
-    return send(`/api/batches?dryRun=${dryRun ? 'true' : 'false'}`, { method: 'POST', body: form }).then(json);
+  async login() { return {username:'Demo',token:'offline',role:'BANK_ADMIN'}; },
+  async claims({status='',page=0,size=20}={}) {
+    const list=rows.filter(c=>!status || c.status===status);
+    return {items:list.slice(page*size,(page+1)*size),page,size,total:list.length};
   },
-  batchErrors: (id) => send(`/api/batches/${id}/errors`).then(json),
-  errorReport: (id) => send(`/api/batches/${id}/error-report`).then((r) => r.blob()),
-  claims: ({ status = '', page = 0, size = 20 } = {}) =>
-    send(`/api/claims?page=${page}&size=${size}${status ? `&status=${encodeURIComponent(status)}` : ''}`).then(json),
-  updateClaimStatus: (id, status, rejectionReason) =>
-    send(`/api/claims/${id}/status`, { method: 'PATCH', json: { status, rejectionReason } }).then(json),
-  analytics: () => send('/api/analytics').then(json),
-  users: () => send('/api/users').then(json),
-  createUser: (user) => send('/api/users', { method: 'POST', json: user }).then(json),
+  async updateClaimStatus(id,status,rejectionReason) {
+    Object.assign(rows.find(c=>c.id===id),{status,rejectionReason});
+  },
+  async analytics() {
+    const totals=summary(rows);
+    totals.approvalRate=totals.approved/(totals.approved+totals.rejected)||0;
+    const groupBy = field => [...new Set(rows.map(c=>c[field]))].map(key=>({
+      [field]:key,...summary(rows.filter(c=>c[field]===key))
+    }));
+    return { totals,totalClaims:rows.length,analyzedClaims:rows.length,
+      amountByStatus:Object.fromEntries(['pending','approved','rejected'].map(key=>
+        [key,summary(rows.filter(c=>c.status===key.toUpperCase())).claimAmount])),
+      byFinancialYear:groupBy('financialYear'),byClaimType:groupBy('claimType'),
+      pendingAgeing:[{bucket:'0–7 days',count:totals.pending}],
+      topErrors:[{code:'IFSC_FORMAT',count:2},{code:'REQUIRED_MISSING',count:1}] };
+  }
 };
