@@ -26,10 +26,10 @@ function useHashRoute() {
 function Shell() {
   const { auth, isAdmin, logout } = useAuth();
   const requested = useHashRoute();
-  const current = KNOWN.includes(requested) && (requested !== 'users' || isAdmin) ? requested : 'upload';
+  const current = KNOWN.includes(requested) && (requested !== 'users' || isAdmin) ? requested : 'claims';
 
   const items = [
-    { id: 'upload', label: 'Upload claims', icon: 'upload' },
+    { id: 'upload', label: 'Sample batch', icon: 'upload' },
     { id: 'claims', label: 'Claims', icon: 'list' },
     { id: 'insights', label: 'Insights', icon: 'chart' },
     ...(isAdmin ? [{ id: 'users', label: 'Users', icon: 'users' }] : []),
@@ -60,6 +60,7 @@ function Shell() {
         </div>
       </aside>
       <main className="content">
+        <p className="muted">Demo · Fictional data · Refresh to reset changes · Messaging disabled</p>
         {current === 'upload' && <Upload />}
         {current === 'claims' && <Claims />}
         {current === 'insights' && <Insights />}
